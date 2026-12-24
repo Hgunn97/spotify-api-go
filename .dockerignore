@@ -1,0 +1,19 @@
+# Everything here would otherwise be sent to the Docker daemon as build
+# context, and anything in the context can end up in an image layer.
+.git
+.github
+.gitignore
+**/.env
+**/.env.*
+!**/.env.example
+**/*.pem
+**/token.json
+bin/
+server
+_parked/
+docs/
+*.md
+.pre-commit-config.yaml
+docker-compose.yml
+Dockerfile
+.dockerignore
