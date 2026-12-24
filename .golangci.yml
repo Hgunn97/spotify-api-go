@@ -1,0 +1,73 @@
+# golangci-lint v2.15.0 -- keep this in step with the version in ci.yml.
+# Install locally with: brew install golangci-lint
+version: "2"
+
+linters:
+  enable:
+    - gosec         # SAST: finds insecure patterns in our own code
+    - errcheck      # an unchecked error is a bug waiting to happen
+    - bodyclose     # an unclosed response body leaks a connection
+    - noctx         # every outbound HTTP call must carry a context
+    - contextcheck  # and must not silently drop the inherited one
+    - depguard      # our architecture rules, enforced by the linter
+    - revive
+    - sqlclosecheck
+    - rowserrcheck
+    - nilerr
+    - errorlint
+    - copyloopvar
+    - misspell
+    - unconvert
+    - wastedassign
+
+  settings:
+    depguard:
+      rules:
+        # A module may only reach another module through its exported service
+        # interface, never by importing its internals. This is what keeps the
+        # modulith splittable into services later (see the "Start as a
+        # modulith, split later" decision note).
+        listening-uses-auth-interface-only:
+          files:
+            - "**/internal/listening/**"
+          deny:
+            - pkg: "github.com/Hgunn97/spotify-api-go/internal/auth/"
+              desc: "use auth.Service (internal/auth/service.go) only"
+
+        # The platform packages are the bottom of the stack. If one imports a
+        # feature module, the dependency graph has a cycle in waiting.
+        platform-stays-generic:
+          files:
+            - "**/internal/platform/**"
+          deny:
+            - pkg: "github.com/Hgunn97/spotify-api-go/internal/listening"
+              desc: "platform packages must not depend on feature modules"
+            - pkg: "github.com/Hgunn97/spotify-api-go/internal/auth"
+              desc: "platform packages must not depend on feature modules"
+
+    errcheck:
+      check-type-assertions: true
+
+    gosec:
+      excludes:
+        - G104 # duplicate of errcheck
+
+    revive:
+      rules:
+        - name: exported
+          disabled: true
+
+  exclusions:
+    rules:
+      # Test files may assert loosely and ignore errors from helpers.
+      - path: _test\.go
+        linters: [errcheck, gosec, bodyclose]
+
+formatters:
+  enable:
+    - gofmt
+    - goimports
+
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
